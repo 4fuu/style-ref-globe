@@ -54,7 +54,7 @@ X = r sin(lng),  Y = y,  Z = r cos(lng)
 - **Dither.** An 8 × 8 Bayer matrix is indexed by latitude and longitude quantised into `cols = round(2√n)` and `rows = round(√n)` cells. Threshold `T = 0.03 + 0.94 × Bayer`, which stays inside `(0, 1)` so no dot is always on or off.
 - **Projection.** Yaw about the poles (`yaw` follows the selected country's longitude; extra `spin` comes from fast dialing), then pitch about the x-axis (`pitch` follows latitude, reduced by the dome's tip so the chosen country sits under the marker). Only dots with `z > 0.03` are drawn.
 - **Lighting.** Light direction `normalize(-0.42, 0.5, 0.76)` from the upper left. `v = (0.16 + 0.95 × max(0, N·L)) × rim`, `rim = 0.5 + 0.5 × z^0.7`. Sea draws when `0.5v > T`; land draws bright when `v > T`, otherwise as a dim off-dot.
-- **Chosen country.** Once the dial settles, `hl` eases to 1. Its dots use threshold `1.2v + 0.3`, grow by `1 + 0.4..0.85 × hl` depending on dot count, and draw in the accent. Countries with fewer than four dots get one 2.6 px accent dot at the globe's centre, under the pin.
+- **Chosen country.** Once the dial settles, `hl` eases to 1. Its dots use threshold `1.2v + 0.3`, grow by `1 + 0.4..0.85 × hl` depending on dot count, and draw in the accent. China's highlight also lights Taiwan's cells (`joined` in the engine), while Taiwan stays its own dial entry. Countries with fewer than four dots get one 2.6 px accent dot at the globe's centre, under the pin.
 
 ## Dial geometry
 

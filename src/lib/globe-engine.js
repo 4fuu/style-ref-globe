@@ -176,6 +176,9 @@ export class GlobeDial {
 
     // each country's place in the world grid, so its dots can light up
     const at = new Map(COUNTRIES.map((c, i) => [c[0], i + 1]));
+    // China's highlight includes Taiwan, while Taiwan stays its own entry on the dial.
+    this.joined = new Map();
+    if (at.has("CN") && at.has("TW")) this.joined.set(at.get("CN"), [at.get("TW")]);
     this.list = countries.map(c => ({ ...c, cell: at.get(c.code) ?? -1 }));
     const start = Math.max(0, this.list.findIndex(c => c.code === value));
     const c0 = this.list[start];
@@ -619,7 +622,9 @@ export class GlobeDial {
 
     const yaw = this.yaw + this.spin, cY = Math.cos(yaw), sY = Math.sin(yaw), cP = Math.cos(this.pitch), sP = Math.sin(this.pitch);
     const n = this.list.length, sel = this.list[((Math.round(this.p) % n) + n) % n].cell, hl = this.hl;
-    const few = sel > 0 ? this.sizes[sel] : 0, grow = 1 + hl * (few < 60 ? 0.85 : few < 400 ? 0.55 : 0.4);
+    const joined = this.joined.get(sel) || [];
+    const few = sel > 0 ? this.sizes[sel] + joined.reduce((s, c) => s + this.sizes[c], 0) : 0;
+    const grow = 1 + hl * (few < 60 ? 0.85 : few < 400 ? 0.55 : 0.4);
     const creases = this.#creases();
     const land = new Path2D(), landOff = new Path2D(), sea = new Path2D(), crest = new Path2D(), mine = new Path2D(), mineOff = new Path2D(), r = this.dot;
     const { X, Y, Z, T, L } = dots, [lx, ly, lz] = LIGHT;
@@ -664,8 +669,8 @@ export class GlobeDial {
         else if (v * 0.5 > th) { sea.moveTo(px + r, py); sea.arc(px, py, r, 0, TAU); }
         continue;
       }
-      if (c === sel && hl > 0.01) {
-        // the chosen country: nearly every dot on, and a size up, so even a small one shows
+      if ((c === sel || joined.includes(c)) && hl > 0.01) {
+        // the chosen country (plus any joined territory): every dot on and a size up, so even a small one shows
         const to = v * 1.2 + (light ? 0.55 : 0.3) > th ? mine : mineOff, rm = r * grow;
         to.moveTo(px + rm, py); to.arc(px, py, rm, 0, TAU);
         continue;

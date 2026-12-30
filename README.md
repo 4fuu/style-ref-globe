@@ -13,7 +13,7 @@ Built with React 19, TypeScript, Canvas 2D and Vite. The Geist variable font is 
 </p>
 
 <p align="center">
-  <a href="examples/media/demo.mp4"><strong>Full demo (MP4)</strong></a> · 26 seconds · 1760 × 1120 · 30 fps · <a href="examples/media/states.png">Key states</a>
+  <a href="examples/media/demo.mp4"><strong>Full demo (MP4)</strong></a> · 32 seconds · 1760 × 1120 · 30 fps · <a href="examples/media/states.png">Key states</a>
 </p>
 
 ![Reference clip frame and Globe replica side by side](examples/media/comparison.png)
@@ -23,7 +23,7 @@ Built with React 19, TypeScript, Canvas 2D and Vite. The Geist variable font is 
 - **Scroll the mouse wheel** over the globe to step one country per notch. Trackpads follow the fingers and coast on their own momentum; fast turns spin the globe faster and wind back to whole turns when the dial slows.
 - **Drag vertically** on the globe to turn the dial. Releasing while moving flings it; holding still for 80 ms before release cancels the fling. Click any country name on the dial to turn straight to it.
 - **Keyboard.** Focus the dial, then use `↑` / `↓` or `←` / `→`, `PageUp` / `PageDown`, `Home` / `End`, or type a country name within 700 ms (`ind` → India). The brackets turn orange while the dial has keyboard focus.
-- **Settle.** Once the dial stops on a country, the globe eases onto that country's coordinates, its dots light in `#ff6b2c` and grow a size, a pin drops above it, and a two-ring ripple spreads out across the dots over 1.9 seconds. Small countries get a single accent dot under the pin when they have too few dots of their own.
+- **Settle.** Once the dial stops on a country, the globe eases onto that country's coordinates, its dots light in `#ff6b2c` and grow a size, a pin drops above it, and a two-ring ripple spreads out across the dots over 1.9 seconds. Small countries get a single accent dot under the pin when they have too few dots of their own. China's highlight includes Taiwan's dots; Taiwan remains a separate entry on the dial.
 - **Sound.** Ticks as countries pass and a soft knock on settle are synthesized with Web Audio after the first gesture; set `sound={false}` to mute.
 - **Layout.** `layout="side"` (default) shows the whole globe with the dial down its right side. `layout="dome"` shows the top half of the globe rising from the bottom edge with the dial curving over it.
 
