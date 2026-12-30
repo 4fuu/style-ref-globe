@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+.amp/portals/
+.amp/in/
+PROJECTS.md
+.env*
+*.log
+.DS_Store

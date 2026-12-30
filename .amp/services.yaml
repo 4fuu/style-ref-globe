@@ -1,0 +1,6 @@
+services:
+  demo:
+    command: npm run dev -- --host 0.0.0.0 --port $PORT
+    portal:
+      title: Globe
+      description: 逐像素复刻的 Globe 组件，可直接交互
