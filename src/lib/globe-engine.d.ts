@@ -52,9 +52,12 @@ export class GlobeDial {
     settled: boolean;
     chosen: string;
     cur: number;
+    free: boolean;
     drag: {
+        globe: boolean;
+        radius: number;
+        x: number;
         y: number;
-        p: number;
         t: number;
         last: number;
         moved: boolean;

@@ -2,18 +2,18 @@
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-A pixel replica of the Globe country switcher: a globe of 1-bit dots on a `#111111` stage with all 209 countries on a dial down its right side. Scroll, drag, click or type to turn the dial; the globe turns to each country as it comes round and spins faster the faster you turn it. When it comes to rest, the country's dots take the accent orange, a pin drops onto it, and a ripple runs out across the globe.
+A dotted globe with two ways to choose a location. Drag the sphere under the fixed pin and release to center the highlighted country, or browse 209 entries on the alphabetical dial. A ripple spreads from the pin when the globe settles.
 
 Built with React 19, TypeScript, Canvas 2D and Vite. The Geist variable font is bundled, so the page makes no network requests at runtime.
 
 **[Try Globe](https://4fuu.github.io/style-ref-globe/)** · [Style notes](STYLE.md)
 
 <p align="center">
-  <a href="examples/media/demo.mp4"><img src="examples/media/demo.gif" width="600" alt="Scrolling the country dial, dragging to spin the globe, and settling on China and Japan with an orange highlight, pin and ripple"></a>
+  <a href="examples/media/demo.mp4"><img src="examples/media/demo.gif" width="600" alt="Dragging from Brazil to Argentina, releasing over the Atlantic, then dragging the dial to Australia"></a>
 </p>
 
 <p align="center">
-  <a href="examples/media/demo.mp4"><strong>Full demo (MP4)</strong></a> · 32 seconds · 1760 × 1120 · 30 fps · <a href="examples/media/states.png">Key states</a>
+  <a href="examples/media/demo.mp4"><strong>Full demo (MP4)</strong></a> · 11.6 seconds · 1760 × 1120 · 25 fps · <a href="examples/media/states.png">Key states</a>
 </p>
 
 ![Reference clip frame and Globe replica side by side](examples/media/comparison.png)
@@ -21,7 +21,8 @@ Built with React 19, TypeScript, Canvas 2D and Vite. The Geist variable font is 
 ## Interaction
 
 - **Scroll the mouse wheel** over the globe to step one country per notch. Trackpads follow the fingers and coast on their own momentum; fast turns spin the globe faster and wind back to whole turns when the dial slows.
-- **Drag vertically** on the globe to turn the dial. Releasing while moving flings it; holding still for 80 ms before release cancels the fling. Click any country name on the dial to turn straight to it.
+- Drag the globe in any direction under the fixed pin. Release over a highlighted country to center it smoothly. Over water, the globe stays where you leave it and the dial keeps the last selection.
+- Drag the right-hand list vertically to browse alphabetically. Release in motion to fling it, pause for 80 ms to stop, or click a name to center it. The half-globe layout uses a horizontal dial.
 - **Keyboard.** Focus the dial, then use `↑` / `↓` or `←` / `→`, `PageUp` / `PageDown`, `Home` / `End`, or type a country name within 700 ms (`ind` → India). The brackets turn orange while the dial has keyboard focus.
 - **Settle.** Once the dial stops on a country, the globe eases onto that country's coordinates, its dots light in `#ff6b2c` and grow a size, a pin drops above it, and a two-ring ripple spreads out across the dots over 1.9 seconds. Small countries get a single accent dot under the pin when they have too few dots of their own. China's highlight includes Taiwan's dots; Taiwan remains a separate entry on the dial.
 - **Sound.** Ticks as countries pass and a soft knock on settle are synthesized with Web Audio after the first gesture; set `sound={false}` to mute.

@@ -195,6 +195,7 @@ export class GlobeDial {
     this.chosen = c0.code;
     this.cur = start;
     this.drag = null;
+    this.free = false;
     this.lastWheel = 0;
     this.typed = ""; this.typedAt = 0;
     this.raf = 0; this.last = 0;
@@ -250,12 +251,14 @@ export class GlobeDial {
       // the wheel turns the dial, not the page (nor a smooth-scroll library listening further up)
       e.preventDefault();
       e.stopPropagation();
+      if (this.drag) return;
       this.sound?.wake();
       const notch = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY) && !e.deltaX);
       if (notch) { this.#go((this.target ?? Math.round(this.p)) + Math.sign(e.deltaY), false); return; }
       // a trackpad: the dial follows the fingers, and coasts on its own momentum after (the dome's, sideways too)
       const delta = this.dome && Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const dp = (delta * (e.deltaMode === 2 ? 400 : 1)) / this.#unit();
+      this.free = false;
       this.p += dp;
       const now = performance.now(), dt = Math.max(8, now - this.lastWheel) / 1000;
       this.v = this.v * 0.6 + (dp / dt) * 0.4;
@@ -267,23 +270,50 @@ export class GlobeDial {
     }, { passive: false });
 
     r.addEventListener("pointerdown", e => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || this.drag) return;
       this.sound?.wake();
       const opt = /** @type {HTMLElement} */ (e.target).closest?.(".glb-opt");
+      const box = r.getBoundingClientRect();
+      const x = (e.clientX - box.left) * this.w / box.width;
+      const y = (e.clientY - box.top) * this.h / box.height;
+      const globe = !this.dome && !opt && Math.hypot(x - this.gx, y - this.gy) <= this.G;
       const at = this.dome ? e.clientX : e.clientY;   // the dome's dial is dragged sideways, the side's up and down
-      this.drag = { y: at, p: this.p, t: performance.now(), last: at, moved: false, opt, id: e.pointerId };
+      this.drag = { globe, radius: this.G * box.width / this.w, x: e.clientX, y: at, t: performance.now(), last: at, moved: false, opt, id: e.pointerId };
+      r.setPointerCapture(e.pointerId);
       this.v = 0;
     });
     r.addEventListener("pointermove", e => {
       const g = this.drag;
       if (!g || g.id !== e.pointerId) return;
       const at = this.dome ? e.clientX : e.clientY;
-      if (!g.moved && Math.abs(at - g.y) > 4) {
+      const dx = e.clientX - g.x, dy = at - g.y;
+      if (!g.moved && (g.globe ? Math.hypot(dx, dy) : Math.abs(dy)) > 4) {
         g.moved = true;
-        try { r.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+        this.free = g.globe;
         r.toggleAttribute("data-dragging", true);
+        if (g.globe) {
+          this.yaw += this.spin;
+          this.spin = this.sv = this.speed = this.pv = this.yv = 0;
+          this.wave = -1;
+          this.settled = true;
+          r.toggleAttribute("data-settled", true);
+        }
       }
       if (!g.moved) return;
+      if (g.globe) {
+        this.yaw += dx / (g.radius * Math.max(0.3, Math.cos(this.pitch)));
+        this.pitch = clamp(this.pitch + dy / g.radius, -Math.PI / 2, Math.PI / 2);
+        g.x = e.clientX; g.y = at;
+        const col = Math.floor(((180 - this.yaw / RAD) % 360 + 360) % 360 * 2);
+        const row = clamp(Math.floor((90 - this.pitch / RAD) * 2), 0, GH - 1);
+        const cell = grid()[row * GW + col];
+        const index = this.list.findIndex(c => c.cell === cell);
+        this.hl = index < 0 ? 0 : 1;
+        if (index >= 0 && index !== this.cur) this.sound?.tick();
+        this.p = this.target = this.cur = index < 0 ? this.list.findIndex(c => c.code === this.chosen) : index;
+        this.#kick();
+        return;
+      }
       const now = performance.now(), dt = Math.max(8, now - g.t) / 1000;
       const dp = -(at - g.last) / this.#unit();
       this.p += dp;
@@ -300,7 +330,12 @@ export class GlobeDial {
       r.toggleAttribute("data-dragging", false);
       if (!g.moved) {
         // a click on a country: turn to it
-        if (g.opt && g.opt.dataset.i) this.#go(+g.opt.dataset.i, true);
+        if (e.type === "pointerup" && g.opt?.dataset.i) this.#go(+g.opt.dataset.i, true);
+        return;
+      }
+      if (g.globe) {
+        if (this.hl && e.type === "pointerup") this.settled = false;
+        this.#kick();
         return;
       }
       if (performance.now() - g.t > 80) this.v = 0;   // held still before letting go: no fling
@@ -309,8 +344,10 @@ export class GlobeDial {
     };
     r.addEventListener("pointerup", up);
     r.addEventListener("pointercancel", up);
+    r.addEventListener("lostpointercapture", up);
 
     d.addEventListener("keydown", e => {
+      if (this.drag) return;
       const n = this.list.length;
       const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: 10, PageUp: -10 }[e.key];
       const here = this.target ?? Math.round(this.p);
@@ -339,6 +376,9 @@ export class GlobeDial {
 
   /** Snap the dial to country `i` (unwrapped: past the end goes round). */
   #go(i, far) {
+    this.free = false;
+    this.settled = false;
+    this.root.toggleAttribute("data-settled", false);
     this.target = i;
     // a jump (a click, a typed name, a new value) goes straight there: no spin from the dial racing past
     this.jump = far;
@@ -456,6 +496,8 @@ export class GlobeDial {
   }
 
   #step(dt, now) {
+    if (this.wave >= 0) { this.wave += dt; if (this.wave > WAVE) this.wave = -1; }
+    if (this.free && this.settled) return false;
     const n = this.list.length, p0 = this.p, reduce = this.reduce.matches;
     const wheeling = now - this.lastWheel < 140;
     // the dial: dragged, coasting, or snapping onto a country
@@ -483,7 +525,7 @@ export class GlobeDial {
     // the globe follows the country at the pointer, the short way round
     let ty = -c.lng * RAD;
     ty += TAU * Math.round((this.yaw - ty) / TAU);
-    const tp = clamp(c.lat * RAD, -1.2, 1.2) - this.tip;
+    const tp = (this.free ? c.lat * RAD : clamp(c.lat * RAD, -1.2, 1.2)) - this.tip;
     if (reduce) { this.yaw = ty; this.pitch = tp; this.yv = this.pv = 0; this.spin = 0; this.sv = 0; }
     else {
       const w = 8.5, z = 0.92;
@@ -508,14 +550,15 @@ export class GlobeDial {
       this.settled = false;
       this.root.toggleAttribute("data-settled", false);
     }
+    if (this.free) return true;
     // the chosen country lights up once it's resting, and goes out quickly when it moves on
     this.hl += ((this.settled ? 1 : 0) - this.hl) * Math.min(1, dt * (this.settled ? 5 : 14));
-    if (this.wave >= 0) { this.wave += dt; if (this.wave > WAVE) this.wave = -1; }
     return !this.settled || this.wave >= 0 || Math.abs(this.hl - 1) > 0.004;
   }
 
   /** Came to rest: the marker, the ripple, and the news. */
   #settle(fresh) {
+    this.free = false;
     const n = this.list.length;
     this.p = this.target = ((Math.round(this.p) % n) + n) % n;
     this.cur = this.p;

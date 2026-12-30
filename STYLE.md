@@ -95,7 +95,7 @@ The marker is a zero-size anchor at the globe's centre, offset to the chosen cou
 
 ## Input, sound and lifecycle
 
-Wheel, pointer and keyboard handlers live on the root and dial. Wheel events call `preventDefault` and `stopPropagation` so the page never scrolls while the dial turns. Pointer drags capture the pointer after 4 px of travel and set `data-dragging` for the grabbing cursor. Typed names accumulate for 700 ms and search forward from the current country.
+The full globe and the list share a pointer handler. The press location locks the gesture until release, even across the globe edge. After 4 px of travel, a drag inside the sphere changes yaw and pitch directly. The fixed pin reads the world grid at latitude `pitch`, longitude `−yaw`. On release, the globe springs to the highlighted entry’s coordinates while the pin stays visible. The selection commits when the globe settles. Water or an unlisted region clears the highlight and keeps the current view and previous selection. Dragging the list, scrolling or typing returns control to the dial springs. Typed names accumulate for 700 ms.
 
 Sound is synthesized in the browser, no files: each passed country ticks with a 30 ms noise burst through a 4200 Hz band-pass (`Q = 3`, gain 0.12 decaying in 12 ms), throttled to 30 ms; settling plays a sine from 620 to 420 Hz over 80 ms at gain 0.09. Audio starts only after the first pointer, key or touch gesture.
 
